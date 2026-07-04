@@ -1,0 +1,44 @@
+{% load static %}
+<div class="card h-100">
+  {% if lesson.cover_image %}
+  <img src="{{ lesson.cover_image.url }}" class="card-img-top"
+       style="height:130px; object-fit:cover; border-radius:14px 14px 0 0;" alt="">
+  {% else %}
+  <div style="height:100px; background:linear-gradient(135deg,#e8d8f8,#d0e8f8);
+               border-radius:14px 14px 0 0; display:flex; align-items:center;
+               justify-content:center; font-size:2.2rem;">
+    {{ lesson.subject.icon|default:'📖' }}
+  </div>
+  {% endif %}
+
+  <div class="card-body d-flex flex-column p-3">
+    {% if not lesson.is_published %}
+    <span class="badge rounded-pill bg-warning text-dark mb-1" style="font-size:.7rem; align-self:start;">Brouillon</span>
+    {% endif %}
+
+    <h6 class="card-title fw-semibold mb-1" style="font-family:'Sora',sans-serif; font-size:.92rem; color:#2d2250; line-height:1.35;">
+      {{ lesson.title }}
+    </h6>
+
+    <p class="card-text text-muted flex-grow-1" style="font-size:.78rem; line-height:1.5;">
+      {{ lesson.description|truncatewords:12 }}
+    </p>
+
+    <div class="d-flex align-items-center justify-content-between mt-2">
+      <small class="text-muted" style="font-size:.72rem;">
+        <i class="fas fa-user-md me-1"></i>{{ lesson.teacher.get_full_name|default:lesson.teacher.username }}
+      </small>
+      <a href="{% url 'lesson-detail' lesson.pk %}" class="btn btn-sm btn-primary rounded-pill" style="font-size:.75rem; padding:3px 12px;">
+        Lire <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+    {% if not user.is_student %}
+    {% if lesson.teacher == user or user.is_superuser or user.is_admin_role %}
+    <a href="{% url 'lesson-update' lesson.pk %}" class="btn btn-sm btn-outline-secondary rounded-pill mt-1" style="font-size:.75rem;">
+      <i class="fas fa-edit me-1"></i>Modifier
+    </a>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}Chat — {{ classroom }} — MediCours{% endblock %}
+{% block nav_chat %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chat-box {
+    height: 420px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background: linear-gradient(135deg, #f8f5fe, #f0f5fd);
+    border-radius: 14px;
+    border: 1.5px solid rgba(124,92,191,0.12);
+  }
+  .chat-bubble {
+    max-width: 72%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: .9rem;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .chat-bubble.mine {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #7c5cbf, #9b7bd4);
+    color: white;
+    border-bottom-right-radius: 4px;
+  }
+  .chat-bubble.theirs {
+    align-self: flex-start;
+    background: white;
+    border: 1.5px solid rgba(124,92,191,0.15);
+    color: #2d2250;
+    border-bottom-left-radius: 4px;
+  }
+  .chat-meta { font-size: .7rem; opacity: .7; margin-top: 3px; }
+  .chat-meta.mine { text-align: right; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <a href="{% url 'lesson-list' %}" class="text-decoration-none" style="color:#7c5cbf;">
+        <i class="fas fa-arrow-left"></i>
+      </a>
+      <div>
+        <h4 class="mb-0 fw-bold" style="font-family:'Sora',sans-serif; color:#2d2250;">
+          💬 Chat — {{ classroom.name }}
+        </h4>
+        <small class="text-muted">{{ classroom.get_level_display }} · {{ classroom.student_count }} étudiant(s)</small>
+      </div>
+    </div>
+
+    <div class="card p-0 shadow-sm overflow-hidden">
+
+      <!-- Messages -->
+      <div class="chat-box" id="chatBox">
+        {% for msg in chat_messages %}
+        <div>
+          <div class="chat-bubble {% if msg.author == user %}mine{% else %}theirs{% endif %}">
+            {% if msg.author != user %}
+            <div style="font-size:.72rem; font-weight:700; color:#7c5cbf; margin-bottom:3px;">
+              {{ msg.author.get_full_name|default:msg.author.username }}
+            </div>
+            {% endif %}
+            {{ msg.content }}
+          </div>
+          <div class="chat-meta {% if msg.author == user %}mine{% endif %}">
+            {{ msg.created_at|date:"H:i" }}
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center text-muted py-5" style="font-size:.9rem;">
+          <div style="font-size:2.5rem; margin-bottom:.5rem;">👋</div>
+          Soyez le premier à écrire dans ce chat !
+        </div>
+        {% endfor %}
+      </div>
+
+      <!-- Input -->
+      <div class="p-3" style="border-top:1.5px solid rgba(124,92,191,0.12); background:white;">
+        <form method="post" id="chatForm" class="d-flex gap-2 align-items-end">
+          {% csrf_token %}
+          <textarea name="content" id="chatInput" rows="2"
+                    class="form-control rounded-3"
+                    style="resize:none; font-size:.9rem;"
+                    placeholder="Écrire un message…"></textarea>
+          <button type="submit" class="btn btn-primary rounded-circle"
+                  style="width:44px;height:44px;min-width:44px;padding:0; flex-shrink:0;">
+            <i class="fas fa-paper-plane"></i>
+          </button>
+        </form>
+        <small class="text-muted" style="font-size:.72rem;">Appuyez sur Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne</small>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Scroll chat to bottom on load
+  const chatBox = document.getElementById('chatBox');
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  // Enter to send, Shift+Enter for newline
+  document.getElementById('chatInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      if (this.value.trim()) {
+        document.getElementById('chatForm').submit();
+      }
+    }
+  });
+
+  // Auto-refresh every 10 seconds
+  setTimeout(function() { location.reload(); }, 10000);
+</script>
+{% endblock %}

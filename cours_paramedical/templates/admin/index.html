@@ -1,0 +1,102 @@
+{% extends "unfold/layouts/base.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-base-800 dark:text-base-200 mb-1">
+    🩺 Tableau de bord — MediCours
+  </h1>
+  <p class="text-base-500 dark:text-base-400 text-sm">
+    Vue d'ensemble de la plateforme : utilisateurs, cours et activité.
+  </p>
+</div>
+
+<!-- KPI CARDS -->
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
+  {% for item in kpi %}
+  <div class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-xl p-4 shadow-sm">
+    <div class="flex items-center justify-between mb-2">
+      <span class="material-symbols-outlined text-primary-600 dark:text-primary-400" style="font-size:22px;">
+        {{ item.icon }}
+      </span>
+    </div>
+    <div class="text-2xl font-bold text-base-800 dark:text-base-100">{{ item.metric }}</div>
+    <div class="text-xs text-base-500 dark:text-base-400 mt-1">{{ item.title }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- CHARTS GRID -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+
+  <!-- Users distribution -->
+  <div class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-xl p-5 shadow-sm">
+    <h3 class="text-sm font-semibold text-base-700 dark:text-base-200 mb-4">
+      👥 Répartition des utilisateurs
+    </h3>
+    <canvas id="usersChart" height="220"></canvas>
+  </div>
+
+  <!-- Lessons by level -->
+  <div class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-xl p-5 shadow-sm">
+    <h3 class="text-sm font-semibold text-base-700 dark:text-base-200 mb-4">
+      📚 Cours par niveau
+    </h3>
+    <canvas id="lessonsLevelChart" height="220"></canvas>
+  </div>
+
+  <!-- Lessons over time -->
+  <div class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-xl p-5 shadow-sm">
+    <h3 class="text-sm font-semibold text-base-700 dark:text-base-200 mb-4">
+      📈 Cours créés (par mois)
+    </h3>
+    <canvas id="lessonsTimeChart" height="220"></canvas>
+  </div>
+
+  <!-- Students by classroom -->
+  <div class="bg-white dark:bg-base-900 border border-base-200 dark:border-base-800 rounded-xl p-5 shadow-sm">
+    <h3 class="text-sm font-semibold text-base-700 dark:text-base-200 mb-4">
+      🏫 Étudiants par Classe
+    </h3>
+    <canvas id="classroomChart" height="220"></canvas>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const baseOptions = {
+    responsive: true,
+    plugins: { legend: { labels: { font: { size: 11 } } } },
+  };
+
+  new Chart(document.getElementById('usersChart'), {
+    type: 'doughnut',
+    data: {{ users_chart|safe }},
+    options: baseOptions,
+  });
+
+  new Chart(document.getElementById('lessonsLevelChart'), {
+    type: 'bar',
+    data: {{ lessons_by_level_chart|safe }},
+    options: { ...baseOptions, plugins: { legend: { display: false } } },
+  });
+
+  new Chart(document.getElementById('lessonsTimeChart'), {
+    type: 'line',
+    data: {{ lessons_over_time_chart|safe }},
+    options: { ...baseOptions, plugins: { legend: { display: false } } },
+  });
+
+  new Chart(document.getElementById('classroomChart'), {
+    type: 'bar',
+    data: {{ students_by_classroom_chart|safe }},
+    options: { ...baseOptions, plugins: { legend: { display: false } }, indexAxis: 'y' },
+  });
+});
+</script>
+{% endblock %}

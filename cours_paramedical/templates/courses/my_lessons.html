@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Mes cours — MediCours{% endblock %}
+{% block nav_my %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <h2 style="font-family:'Sora',sans-serif; color:#2d2250; font-weight:700;">
+      🗂️ Mes cours
+    </h2>
+    <p class="text-muted small mb-0">{{ lessons.count }} cours au total</p>
+  </div>
+  <a href="{% url 'lesson-create' %}" class="btn btn-primary rounded-pill">
+    <i class="fas fa-plus me-1"></i>Nouveau cours
+  </a>
+</div>
+
+{% if lessons %}
+<div class="table-responsive">
+  <table class="table table-borderless align-middle">
+    <thead>
+      <tr style="font-size:.85rem; color:#8880a8; border-bottom:1.5px solid #ede8f8;">
+        <th>Titre</th>
+        <th>Catégorie</th>
+        <th>Niveau</th>
+        <th>Statut</th>
+        <th>Date</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lesson in lessons %}
+      <tr style="border-bottom:1px solid rgba(124,92,191,0.08);">
+        <td>
+          <div class="fw-semibold" style="color:#2d2250;">{{ lesson.title }}</div>
+          <small class="text-muted">{{ lesson.description|truncatewords:10 }}</small>
+        </td>
+        <td>
+          {% if lesson.category %}
+          <span class="badge rounded-pill" style="background:#ede8f8;color:#7c5cbf;">
+            {{ lesson.category }}
+          </span>
+          {% else %}—{% endif %}
+        </td>
+        <td><span class="text-muted small">Niveau {{ lesson.level }}</span></td>
+        <td>
+          {% if lesson.is_published %}
+          <span class="badge rounded-pill bg-success">✅ Publié</span>
+          {% else %}
+          <span class="badge rounded-pill bg-warning text-dark">📝 Brouillon</span>
+          {% endif %}
+        </td>
+        <td><small class="text-muted">{{ lesson.created_at|date:"d/m/Y" }}</small></td>
+        <td class="text-end">
+          <a href="{% url 'lesson-detail' lesson.pk %}"
+             class="btn btn-sm btn-outline-primary rounded-pill me-1">
+            <i class="fas fa-eye"></i>
+          </a>
+          <a href="{% url 'lesson-update' lesson.pk %}"
+             class="btn btn-sm btn-outline-secondary rounded-pill">
+            <i class="fas fa-edit"></i>
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-5">
+  <div style="font-size:4rem;">📂</div>
+  <h4 class="text-muted mt-2">Vous n'avez pas encore de cours.</h4>
+  <a href="{% url 'lesson-create' %}" class="btn btn-primary rounded-pill mt-3">
+    <i class="fas fa-plus me-1"></i>Créer mon premier cours
+  </a>
+</div>
+{% endif %}
+{% endblock %}

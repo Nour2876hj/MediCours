@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Mes cours — MediCours{% endblock %}
+{% block nav_list %}active{% endblock %}
+
+{% block extra_css %}
+<style>
+  .subject-section { margin-bottom: 2.5rem; }
+  .subject-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px;
+    background: linear-gradient(135deg, rgba(124,92,191,0.1), rgba(58,106,191,0.07));
+    border-radius: 14px;
+    margin-bottom: 16px;
+    border-left: 4px solid #7c5cbf;
+  }
+  .subject-icon { font-size: 1.8rem; }
+  .subject-name { font-family:'Sora',sans-serif; font-weight:700; color:#2d2250; font-size:1.15rem; }
+  .subject-count { font-size:.8rem; color:#8880a8; background:#ede8f8; padding:3px 10px; border-radius:999px; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <h2 style="font-family:'Sora',sans-serif; color:#2d2250; font-weight:700; font-size:1.8rem;">📚 Mes Cours</h2>
+    {% if user.is_student and user.classroom %}
+    <p class="text-muted small mb-0">Classe : <strong>{{ user.classroom }}</strong></p>
+    {% elif user.is_student %}
+    <p class="text-warning small mb-0"><i class="fas fa-exclamation-triangle me-1"></i>Aucune Classe assignée — contactez l'administrateur.</p>
+    {% endif %}
+  </div>
+  {% if user.is_teacher or user.is_admin_role or user.is_superuser %}
+  <a href="{% url 'lesson-create' %}" class="btn btn-primary rounded-pill px-4">
+    <i class="fas fa-plus me-1"></i>Nouveau cours
+  </a>
+  {% endif %}
+</div>
+
+<!-- Search bar -->
+<form method="get" class="mb-4">
+  <div class="input-group" style="max-width:420px;">
+    <input type="text" name="q" value="{{ search }}" class="form-control rounded-pill-start"
+           placeholder="🔍 Rechercher un cours…" style="border-radius:50px 0 0 50px;">
+    <button type="submit" class="btn btn-primary" style="border-radius:0 50px 50px 0;">Chercher</button>
+  </div>
+</form>
+
+<div class="row g-4">
+
+  <!-- LEFT: Courses grouped by subject -->
+  <div class="{% if announcements %}col-lg-8{% else %}col-12{% endif %}">
+
+    {% if subject_list %}
+      {% for entry in subject_list %}
+      {% if entry.count > 0 or not user.is_student %}
+      <div class="subject-section">
+        <!-- Subject header -->
+        <div class="subject-header">
+          <span class="subject-icon">{{ entry.subject.icon }}</span>
+          <div>
+            <div class="subject-name">{{ entry.subject.name }}</div>
+            {% if entry.subject.description %}
+            <div class="small text-muted">{{ entry.subject.description|truncatewords:12 }}</div>
+            {% endif %}
+          </div>
+          <span class="subject-count ms-auto">{{ entry.count }} cours</span>
+        </div>
+
+        <!-- Lessons grid -->
+        {% if entry.lessons %}
+        <div class="row g-3">
+          {% for lesson in entry.lessons %}
+          <div class="col-md-6 col-lg-4">
+            {% include 'courses/_lesson_card.html' %}
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small ps-2">Aucun cours dans cette matière pour le moment.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+      {% endfor %}
+
+    {% else %}
+      <div class="text-center py-5">
+        <div style="font-size:4rem;">📭</div>
+        <h4 class="text-muted mt-2">
+          {% if user.is_student and not user.classroom %}
+            Aucune Classe assignée. Contactez votre administrateur.
+          {% elif search %}
+            Aucun cours trouvé pour « {{ search }} ».
+          {% else %}
+            Aucun cours disponible pour le moment.
+          {% endif %}
+        </h4>
+      </div>
+    {% endif %}
+
+    <!-- Lessons without subject -->
+    {% if no_subject %}
+    <div class="subject-section">
+      <div class="subject-header" style="border-left-color:#8880a8;">
+        <span class="subject-icon">📄</span>
+        <div class="subject-name">Autres cours</div>
+        <span class="subject-count ms-auto">{{ no_subject.count }} cours</span>
+      </div>
+      <div class="row g-3">
+        {% for lesson in no_subject %}
+        <div class="col-md-6 col-lg-4">
+          {% include 'courses/_lesson_card.html' %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+
+  <!-- RIGHT: Announcements sidebar -->
+  {% if announcements %}
+  <div class="col-lg-4">
+    <div class="card p-3" style="position:sticky; top:76px;">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0" style="color:#2d2250;">
+          <i class="fas fa-bullhorn me-1" style="color:#7c5cbf;"></i>Annonces
+        </h6>
+        <a href="{% url 'announcement-list' %}" class="small text-decoration-none" style="color:#7c5cbf;">
+          Tout voir <i class="fas fa-arrow-right ms-1"></i>
+        </a>
+      </div>
+
+      {% for ann in announcements %}
+      <a href="{% url 'announcement-detail' ann.pk %}" class="text-decoration-none">
+        <div class="p-2 rounded-3 mb-2"
+             style="background:{% if ann.priority == 'urgent' %}#fdeaea{% elif ann.priority == 'important' %}#fff4e0{% else %}#f5f0fd{% endif %};
+                    border-left:3px solid {% if ann.priority == 'urgent' %}#c0392b{% elif ann.priority == 'important' %}#b8770a{% else %}#7c5cbf{% endif %};">
+          <div class="small fw-semibold" style="color:#2d2250;">
+            {% if ann.priority == 'urgent' %}🚨{% elif ann.priority == 'important' %}⚠️{% endif %}
+            {{ ann.title }}
+          </div>
+          <div class="text-muted" style="font-size:.75rem;">{{ ann.created_at|date:"d/m/Y" }}</div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

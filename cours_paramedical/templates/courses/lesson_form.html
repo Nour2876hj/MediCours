@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}{{ form_title|default:"Cours" }} — MediCours{% endblock %}
+
+{% block extra_css %}
+<style>
+  .classroom-checks .form-check { display:inline-flex; align-items:center; gap:6px;
+    background:#f5f0fd; border:1.5px solid rgba(124,92,191,0.2); border-radius:20px;
+    padding:5px 14px; margin:3px; cursor:pointer; transition:.15s; font-size:.85rem; }
+  .classroom-checks .form-check:hover { background:#ede8f8; }
+  .classroom-checks .form-check input:checked + label { color:#7c5cbf; font-weight:600; }
+  .classroom-checks .form-check-input { cursor:pointer; }
+  .classroom-checks .form-check-label { cursor:pointer; color:#5a4f7a; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <nav class="mb-3">
+      <a href="{% url 'lesson-list' %}" class="text-decoration-none" style="color:#7c5cbf;">
+        <i class="fas fa-arrow-left me-1"></i>Retour aux cours
+      </a>
+    </nav>
+
+    <div class="card p-4 p-md-5 shadow-sm">
+      <h2 style="font-family:'Sora',sans-serif; color:#2d2250; font-weight:700; font-size:1.5rem;" class="mb-4">
+        {% if form.instance.pk %}✏️ Modifier le cours{% else %}➕ Nouveau cours{% endif %}
+      </h2>
+
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="mb-4">
+          {% if field.name == 'is_published' %}
+          <div class="form-check">
+            {{ field }}
+            <label class="form-check-label fw-medium" for="{{ field.id_for_label }}" style="color:#5a4f7a;">
+              {{ field.label }}
+            </label>
+          </div>
+          {% elif field.name == 'classrooms' %}
+          <label class="form-label fw-medium" style="color:#5a4f7a; font-size:.88rem;">
+            🏫 {{ field.label }}
+          </label>
+          <div class="classroom-checks">{{ field }}</div>
+          {% if field.help_text %}
+          <div class="form-text text-muted small mt-1">{{ field.help_text }}</div>
+          {% endif %}
+          {% else %}
+          <label class="form-label fw-medium" style="color:#5a4f7a; font-size:.88rem;">
+            {{ field.label }}{% if field.field.required %}<span class="text-danger"> *</span>{% endif %}
+          </label>
+          {{ field }}
+          {% endif %}
+          {% if field.errors %}
+          <div class="text-danger small mt-1">{{ field.errors|join:", " }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        <div class="d-flex gap-3 mt-4 flex-wrap">
+          <button type="submit" class="btn btn-primary rounded-pill px-4">
+            <i class="fas fa-save me-1"></i>
+            {% if form.instance.pk %}Enregistrer{% else %}Publier le cours{% endif %}
+          </button>
+          <a href="{% url 'lesson-list' %}" class="btn btn-outline-secondary rounded-pill px-4">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

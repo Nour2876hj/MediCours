@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Chats des Classes{% endblock %}
+
+{% block content %}
+<div class="text-center py-3 mb-4">
+  <h2 style="font-family:'Sora',sans-serif; color:#2d2250; font-weight:700;">💬 Chats des Classes</h2>
+  <p class="text-muted small">Sélectionnez une classe pour accéder à son chat.</p>
+</div>
+
+{% if classrooms %}
+<div class="row g-3 justify-content-center">
+  {% for cls in classrooms %}
+  <div class="col-md-4">
+    <a href="{% url 'chat' pk=cls.pk %}" class="text-decoration-none">
+      <div class="card p-4 text-center h-100">
+        <div style="font-size:2.5rem; margin-bottom:.5rem;">🏫</div>
+        <h5 class="fw-semibold" style="font-family:'Sora',sans-serif; color:#2d2250;">{{ cls.name }}</h5>
+        <p class="text-muted small mb-2">{{ cls.get_level_display }}</p>
+        <span class="badge rounded-pill" style="background:#e6f6ee;color:#2a9d6f; align-self:center;">
+          {{ cls.student_count }} étudiant(s)
+        </span>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <div style="font-size:4rem;">🏫</div>
+  <h4 class="text-muted mt-2">Aucune Classe disponible.</h4>
+</div>
+{% endif %}
+{% endblock %}

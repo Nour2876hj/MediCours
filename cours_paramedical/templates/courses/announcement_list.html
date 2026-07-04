@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Annonces — MediCours{% endblock %}
+{% block nav_announcements %}active{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+  <div>
+    <h2 style="font-family:'Sora',sans-serif; color:#2d2250; font-weight:700;">📢 Annonces</h2>
+    <p class="text-muted small mb-0">Informations importantes de l'administration et des enseignants.</p>
+  </div>
+  {% if user.is_teacher or user.is_admin_role or user.is_superuser %}
+  <a href="{% url 'announcement-create' %}" class="btn btn-primary rounded-pill">
+    <i class="fas fa-plus me-1"></i>Nouvelle annonce
+  </a>
+  {% endif %}
+</div>
+
+{% if announcements %}
+<div class="row g-3">
+  {% for ann in announcements %}
+  <div class="col-12">
+    <a href="{% url 'announcement-detail' ann.pk %}" class="text-decoration-none">
+      <div class="card p-3 p-md-4"
+           style="border-left:5px solid {% if ann.priority == 'urgent' %}#c0392b{% elif ann.priority == 'important' %}#b8770a{% else %}#7c5cbf{% endif %}; transition:all .2s;">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <h5 class="mb-0 fw-semibold" style="font-family:'Sora',sans-serif; color:#2d2250; font-size:1.05rem;">
+              {{ ann.title }}
+            </h5>
+            {% if ann.priority == 'urgent' %}
+            <span class="badge rounded-pill" style="background:#fdeaea;color:#c0392b;">🚨 Urgent</span>
+            {% elif ann.priority == 'important' %}
+            <span class="badge rounded-pill" style="background:#fff4e0;color:#b8770a;">⚠️ Important</span>
+            {% endif %}
+            {% if ann.classrooms.exists %}
+              {% for cls in ann.classrooms.all %}<span class="badge rounded-pill" style="background:#e8f0fa;color:#3a6abf;font-size:.72rem;">🏫 {{ cls.name }}</span>{% endfor %}
+            {% else %}
+              <span class="badge rounded-pill" style="background:#eef2f5;color:#516170;font-size:.72rem;">🌍 Tous</span>
+            {% endif %}
+          </div>
+          <div class="d-flex align-items-center gap-3">
+            <small class="text-muted">{{ ann.created_at|date:"d/m/Y" }}</small>
+            <span class="text-muted small"><i class="fas fa-comment me-1"></i>{{ ann.comments.count }}</span>
+          </div>
+        </div>
+        <p class="text-muted mb-1 small">{{ ann.content|truncatewords:25 }}</p>
+        <small class="text-muted" style="font-size:.75rem;">
+          Par <strong>{{ ann.author.get_full_name|default:ann.author.username }}</strong>
+        </small>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">‹</a></li>{% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">›</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+  <div style="font-size:4rem;">📭</div>
+  <h4 class="text-muted mt-2">Aucune annonce pour le moment.</h4>
+</div>
+{% endif %}
+{% endblock %}

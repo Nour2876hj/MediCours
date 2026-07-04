@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}{{ announcement.title }} — Annonces{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+
+    <nav class="mb-3">
+      <a href="{% url 'announcement-list' %}" class="text-decoration-none" style="color:#7c5cbf;">
+        <i class="fas fa-arrow-left me-1"></i>Retour aux annonces
+      </a>
+    </nav>
+
+    <div class="card p-4 p-md-5 shadow-sm mb-4"
+         style="border-left:6px solid {% if announcement.priority == 'urgent' %}#c0392b{% elif announcement.priority == 'important' %}#b8770a{% else %}#7c5cbf{% endif %};">
+
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+          <div class="d-flex gap-2 flex-wrap mb-2">
+            {% if announcement.priority == 'urgent' %}
+            <span class="badge rounded-pill" style="background:#fdeaea;color:#c0392b;">🚨 Urgent</span>
+            {% elif announcement.priority == 'important' %}
+            <span class="badge rounded-pill" style="background:#fff4e0;color:#b8770a;">⚠️ Important</span>
+            {% else %}
+            <span class="badge rounded-pill" style="background:#eef2f5;color:#516170;">Normal</span>
+            {% endif %}
+            {% if announcement.classrooms.exists %}
+              {% for cls in announcement.classrooms.all %}
+              <span class="badge rounded-pill" style="background:#e8f0fa;color:#3a6abf;">🏫 {{ cls.name }}</span>
+              {% endfor %}
+            {% else %}
+              <span class="badge rounded-pill" style="background:#eef2f5;color:#516170;">🌍 Tous</span>
+            {% endif %}
+          </div>
+          <h1 style="font-family:'Sora',sans-serif; font-size:1.7rem; color:#2d2250; font-weight:700;">
+            {{ announcement.title }}
+          </h1>
+          <p class="text-muted small">
+            <i class="fas fa-user-circle me-1"></i>
+            {{ announcement.author.get_full_name|default:announcement.author.username }}
+            &nbsp;·&nbsp; {{ announcement.created_at|date:"d/m/Y à H:i" }}
+          </p>
+        </div>
+
+        {% if can_edit %}
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{% url 'announcement-update' announcement.pk %}" class="btn btn-sm btn-outline-primary rounded-pill">
+            <i class="fas fa-edit me-1"></i>Modifier
+          </a>
+          <a href="{% url 'announcement-delete' announcement.pk %}" class="btn btn-sm btn-outline-danger rounded-pill"
+             onclick="return confirm('Supprimer cette annonce ?')">
+            <i class="fas fa-trash me-1"></i>Supprimer
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div style="line-height:1.85; color:#333; font-size:.95rem; white-space:pre-line;">
+        {{ announcement.content }}
+      </div>
+    </div>
+
+    <!-- COMMENTS -->
+    <div class="card p-4 shadow-sm">
+      <h5 class="fw-bold mb-3" style="font-family:'Sora',sans-serif; color:#2d2250;">
+        💬 Commentaires ({{ comments.count }})
+      </h5>
+
+      {% for comment in comments %}
+      <div class="d-flex gap-3 mb-3 pb-3" style="border-bottom:1px solid #f0ecfa;">
+        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+             style="width:38px;height:38px;background:linear-gradient(135deg,#e8d8f8,#d0e8f8);font-size:1rem;">
+          👤
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <strong style="font-size:.88rem;color:#2d2250;">
+              {{ comment.author.get_full_name|default:comment.author.username }}
+              <span class="text-muted fw-normal" style="font-size:.78rem;">({{ comment.author.get_role_display }})</span>
+            </strong>
+            <div class="d-flex align-items-center gap-2">
+              <small class="text-muted">{{ comment.created_at|date:"d/m/Y H:i" }}</small>
+              {% if user == comment.author or user.is_admin_role or user.is_superuser %}
+              <a href="{% url 'announcement-comment-delete' comment.pk %}"
+                 onclick="return confirm('Supprimer ?')"
+                 class="text-danger" style="font-size:.8rem;">
+                <i class="fas fa-trash"></i>
+              </a>
+              {% endif %}
+            </div>
+          </div>
+          <p class="mb-0 text-muted" style="font-size:.9rem;">{{ comment.content }}</p>
+        </div>
+      </div>
+      {% empty %}
+      <p class="text-muted small">Aucun commentaire pour l'instant.</p>
+      {% endfor %}
+
+      <form method="post" class="mt-3">
+        {% csrf_token %}
+        {{ comment_form.content }}
+        <button type="submit" class="btn btn-primary rounded-pill mt-2 px-4">
+          <i class="fas fa-paper-plane me-1"></i>Commenter
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

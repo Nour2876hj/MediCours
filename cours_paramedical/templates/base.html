@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}MediCours{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --purple: #7c5cbf;
+      --purple-light: #ede8f8;
+      --rose: #d4527a;
+      --bg: linear-gradient(135deg, #f0ecfa 0%, #e8f0fa 50%, #edf8f4 100%);
+    }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); min-height: 100vh; }
+    .navbar { background: rgba(255,255,255,0.85) !important; backdrop-filter: blur(12px);
+               border-bottom: 1px solid rgba(124,92,191,0.15); }
+    .navbar-brand { font-family: 'Sora', sans-serif; font-weight: 700; color: var(--purple) !important; font-size: 1.3rem; }
+    .nav-link { color: #5a4f7a !important; font-weight: 500; font-size: .9rem; }
+    .nav-link:hover, .nav-link.active { color: var(--purple) !important; }
+    .btn-primary { background: var(--purple); border-color: var(--purple); }
+    .btn-primary:hover { background: #6648a8; border-color: #6648a8; }
+    .btn-outline-primary { color: var(--purple); border-color: var(--purple); }
+    .btn-outline-primary:hover { background: var(--purple); color: white; }
+    .card { border: 1.5px solid rgba(124,92,191,0.12); border-radius: 16px;
+             background: rgba(255,255,255,0.75); backdrop-filter: blur(8px); }
+    .card:hover { box-shadow: 0 8px 28px rgba(124,92,191,0.12); transform: translateY(-2px); transition: all .25s; }
+    .badge-teacher { background: #ede8f8; color: var(--purple); }
+    .badge-student { background: #e8f4f0; color: #2a7a5a; }
+    .badge-admin   { background: #fdeaea; color: #c0392b; }
+    .footer { background: rgba(255,255,255,0.6); border-top: 1px solid rgba(124,92,191,0.1);
+               padding: 1.5rem; text-align: center; font-size: .85rem; color: #888; margin-top: 3rem; }
+    .messages-container { position: fixed; top: 70px; right: 20px; z-index: 9999; min-width: 300px; }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top shadow-sm">
+  <div class="container">
+    <a class="navbar-brand" href="{% url 'lesson-list' %}">🩺 MediCours</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item">
+          <a class="nav-link {% block nav_list %}{% endblock %}" href="{% url 'lesson-list' %}">
+            <i class="fas fa-book-open me-1"></i>Tous les cours
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% block nav_announcements %}{% endblock %}" href="{% url 'announcement-list' %}">
+            <i class="fas fa-bullhorn me-1"></i>Annonces
+          </a>
+        </li>
+        {% if user.is_authenticated and user.is_student and user.classroom or user.is_superuser or user.is_admin_role %}
+        <li class="nav-item">
+          <a class="nav-link {% block nav_chat %}{% endblock %}" href="{% url 'my-chat' %}">
+            <i class="fas fa-comments me-1"></i>Chat
+          </a>
+        </li>
+        {% endif %}
+        {% if user.is_authenticated and user.is_teacher or user.is_superuser or user.is_admin_role %}
+        <li class="nav-item">
+          <a class="nav-link {% block nav_my %}{% endblock %}" href="{% url 'my-lessons' %}">
+            <i class="fas fa-chalkboard-teacher me-1"></i>Mes cours
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% block nav_new %}{% endblock %}" href="{% url 'lesson-create' %}">
+            <i class="fas fa-plus-circle me-1"></i>Nouveau cours
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {% block nav_announce_new %}{% endblock %}" href="{% url 'announcement-create' %}">
+            <i class="fas fa-paper-plane me-1"></i>Publier une annonce
+          </a>
+        </li>
+        {% endif %}
+      </ul>
+
+      <ul class="navbar-nav align-items-center gap-2">
+        {% if user.is_authenticated %}
+          <li class="nav-item">
+            <span class="badge {% if user.role == 'admin' or user.is_superuser %}badge-admin{% elif user.is_teacher %}badge-teacher{% else %}badge-student{% endif %} px-3 py-2 rounded-pill">
+              {% if user.is_superuser and user.role != 'admin' %}🛡️ Administrateur{% else %}{{ user.get_role_display }}{% endif %}
+            </span>
+            {% if user.is_student and user.classroom %}
+            <span class="badge px-3 py-2 rounded-pill" style="background:#e8f0fa;color:#3a6abf;">
+              {{ user.classroom }}
+            </span>
+            {% endif %}
+          </li>
+          {% if user.is_staff %}
+          <li class="nav-item">
+            <a class="btn btn-sm btn-outline-primary" href="/admin/">
+              <i class="fas fa-cog me-1"></i>Admin
+            </a>
+          </li>
+          {% endif %}
+          <li class="nav-item">
+            <span class="nav-link text-muted small">
+              <i class="fas fa-user-circle me-1"></i>{{ user.get_full_name|default:user.username }}
+            </span>
+          </li>
+          <li class="nav-item">
+            <form method="post" action="{% url 'logout' %}" class="m-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-sign-out-alt me-1"></i>Déconnexion
+              </button>
+            </form>
+          </li>
+        {% else %}
+          <li class="nav-item">
+            <a class="btn btn-sm btn-primary" href="{% url 'login' %}">
+              <i class="fas fa-sign-in-alt me-1"></i>Connexion
+            </a>
+          </li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- MESSAGES -->
+{% if messages %}
+<div class="messages-container">
+  {% for msg in messages %}
+  <div class="alert alert-{{ msg.tags }} alert-dismissible fade show shadow-sm" role="alert">
+    {{ msg }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- CONTENT -->
+<main class="container py-4">
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  🩺 MediCours — Plateforme de cours paramédicaux &copy; 2024
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
